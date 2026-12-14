@@ -18,10 +18,11 @@ if (require.main === module) {
   });
 
   const port = Number(process.env.PORT) || 8000;
+  const host = process.env.HOST || '0.0.0.0';
   const db = createDatabase();
   const server = createServer(db);
-  server.listen(port, () => {
-    logInfo('server', `TRD-SC Portal listening at http://localhost:${port}`, { port });
+  server.listen(port, host, () => {
+    logInfo('server', `TRD-SC Portal listening at http://${host}:${port}`, { host, port });
   });
 }
 

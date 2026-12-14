@@ -27,13 +27,15 @@ function verifyPassword(password, storedHash) {
 /**
  * Open or initialize the SQLite database with schema migrations and seed data.
  */
-function createDatabase(dbPath = path.join(__dirname, '..', '..', 'data', 'trdsc.db')) {
+function createDatabase(dbPath = process.env.DATABASE_PATH || path.join(__dirname, '..', '..', 'data', 'trdsc.db')) {
   try {
     if (dbPath !== ':memory:') {
       fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     }
     const db = new DatabaseSync(dbPath);
     db.exec('PRAGMA journal_mode = WAL;');
+    db.exec('PRAGMA synchronous = NORMAL;');
+    db.exec('PRAGMA busy_timeout = 5000;');
     db.exec('PRAGMA foreign_keys = ON;');
 
     initializeSchema(db);
