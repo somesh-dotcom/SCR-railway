@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="#103B73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Multiple-track overhead gantry -->
+  <line x1="8" y1="54" x2="8" y2="12"/>
+  <line x1="56" y1="54" x2="56" y2="12"/>
+  <line x1="8" y1="16" x2="56" y2="16"/>
+  <line x1="8" y1="22" x2="56" y2="22"/>
+  <!-- Truss diagonals -->
+  <line x1="16" y1="16" x2="22" y2="22"/>
+  <line x1="28" y1="16" x2="34" y2="22"/>
+  <line x1="40" y1="16" x2="46" y2="22"/>
+  <!-- Three overhead droppers -->
+  <line x1="20" y1="22" x2="20" y2="30"/>
+  <line x1="32" y1="22" x2="32" y2="30"/>
+  <line x1="44" y1="22" x2="44" y2="30"/>
+  <!-- Three yard tracks -->
+  <line x1="16" y1="54" x2="20" y2="40"/>
+  <line x1="24" y1="54" x2="23" y2="40"/>
+  <line x1="30" y1="54" x2="31" y2="40"/>
+  <line x1="36" y1="54" x2="35" y2="40"/>
+  <line x1="42" y1="54" x2="41" y2="40"/>
+  <line x1="48" y1="54" x2="45" y2="40"/>
+</svg>

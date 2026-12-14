@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="#103B73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- OHE Mast -->
+  <line x1="14" y1="54" x2="14" y2="10"/>
+  <line x1="10" y1="54" x2="18" y2="54"/>
+  <!-- Cantilever assembly -->
+  <line x1="14" y1="14" x2="48" y2="14"/>
+  <line x1="14" y1="24" x2="42" y2="14"/>
+  <!-- Insulator & dropper -->
+  <line x1="20" y1="12" x2="20" y2="16"/>
+  <line x1="23" y1="12" x2="23" y2="16"/>
+  <line x1="42" y1="14" x2="42" y2="26"/>
+  <!-- Catenary & contact wire -->
+  <path d="M26 14 Q36 22 52 22"/>
+  <line x1="26" y1="26" x2="54" y2="26"/>
+  <!-- Railway track -->
+  <line x1="24" y1="54" x2="34" y2="38"/>
+  <line x1="52" y1="54" x2="42" y2="38"/>
+  <line x1="30" y1="44" x2="46" y2="44"/>
+  <line x1="27" y1="49" x2="49" y2="49"/>
+</svg>

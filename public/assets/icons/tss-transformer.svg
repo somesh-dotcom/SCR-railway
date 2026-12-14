@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="#103B73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Traction substation transformer with insulators -->
+  <rect x="14" y="26" width="36" height="24" rx="2"/>
+  <line x1="10" y1="54" x2="54" y2="54"/>
+  <line x1="18" y1="50" x2="18" y2="54"/>
+  <line x1="46" y1="50" x2="46" y2="54"/>
+  <!-- Cooling fins -->
+  <line x1="20" y1="32" x2="20" y2="44"/>
+  <line x1="44" y1="32" x2="44" y2="44"/>
+  <!-- Transformer winding symbol -->
+  <circle cx="29" cy="38" r="5"/>
+  <circle cx="35" cy="38" r="5"/>
+  <!-- HV Bushings / Insulators -->
+  <line x1="22" y1="26" x2="22" y2="10"/>
+  <line x1="19" y1="15" x2="25" y2="15"/>
+  <line x1="19" y1="20" x2="25" y2="20"/>
+  <line x1="42" y1="26" x2="42" y2="10"/>
+  <line x1="39" y1="15" x2="45" y2="15"/>
+  <line x1="39" y1="20" x2="45" y2="20"/>
+</svg>
