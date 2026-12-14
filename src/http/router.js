@@ -397,6 +397,14 @@ function createServer(db) {
           const rows = listTableRows(db, user, table, parsedUrl.searchParams.get('filter'));
           return sendJson(res, 200, { table, rows }, { 'X-Request-Id': requestId });
         }
+        if (req.method === 'GET' && idParam) {
+          const rows = listTableRows(db, user, table, null);
+          const row = rows.find(r => String(r.id) === String(idParam));
+          if (!row) {
+            return sendJson(res, 404, { error: 'Record not found', code: 'NOT_FOUND' }, { 'X-Request-Id': requestId });
+          }
+          return sendJson(res, 200, { table, row }, { 'X-Request-Id': requestId });
+        }
         if (req.method === 'POST' && !idParam) {
           const rawBody = await readJsonBody(req);
           const created = createTableRow(db, user, table, rawBody);

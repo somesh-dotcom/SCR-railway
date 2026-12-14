@@ -7,16 +7,47 @@ const { buildReportAnalysis } = require('./reportAnalysis');
 const { BASIS_LABELS, buildBasisSheets } = require('./reportBasis');
 
 function buildDeptSheet(sectionName, rows, subtitle) {
-  const [f1, f2, f3, f4, f5] = DEPARTMENT_FIELD_DEFS[sectionName] || DEPARTMENT_FIELD_DEFS.TECHNICAL;
-  const headers = [
-    'Employee ID', 'Employee Name', 'Designation', 'Email', 'Submission Date',
-    'Work Title / Task', 'Work Description', f1, f2, f3, f4, f5,
-    'Status', 'Priority', 'Due Date', 'Remarks'
-  ];
-  const mapped = rows.map(r => [
-    r.employee_id, r.employee_name, r.designation, r.email, r.submission_date,
-    r.work_title, r.work_description, r.field_1, r.field_2, r.field_3, r.field_4, r.field_5,
-    r.status, r.priority, r.due_date, r.remarks
+  const extraKeys = [];
+  const seen = new Set();
+  const parsedRows = rows.map(r => {
+    let extra = {};
+    try { extra = JSON.parse(r.extra_json || '{}'); } catch (_) { extra = {}; }
+    for (const k of Object.keys(extra)) {
+      if (!seen.has(k)) {
+        seen.add(k);
+        extraKeys.push(k);
+      }
+    }
+    return { row: r, extra };
+  });
+
+  if (extraKeys.length > 0) {
+    const headers = ['SL.NO', 'DATE', 'SECTION', ...extraKeys];
+    const mapped = parsedRows.map(({ row: r, extra }, idx) => [
+      idx + 1,
+      r.submission_date || new Date().toISOString().slice(0, 10),
+      r.section_name || sectionName,
+      ...extraKeys.map(k => (extra[k] !== undefined && extra[k] !== null ? extra[k] : ''))
+    ]);
+    return {
+      key: `dept_${sectionName}`,
+      name: sectionName,
+      title: `${sectionName} DEPARTMENT — WORK SUBMISSION REPORT`,
+      subtitle,
+      headers,
+      rows: mapped
+    };
+  }
+
+  const headers = ['SL.NO', 'DATE', 'SECTION', 'SUB CATEGORY', 'Work Title / Task', 'Status', 'Remarks'];
+  const mapped = rows.map((r, idx) => [
+    idx + 1,
+    r.submission_date || '',
+    r.section_name || sectionName,
+    r.subsection || '',
+    r.work_title || '',
+    r.status || '',
+    r.remarks || ''
   ]);
   return {
     key: `dept_${sectionName}`,
@@ -50,10 +81,10 @@ function buildReportPayload(db, user, query) {
 
   if (user.role_type === 'DEPARTMENT') {
     const dept = user.department;
-    const isSupervisor = String(user.email || '').toLowerCase() === 'hello@gmail.com';
-    const rawRows = isSupervisor
-      ? db.prepare('SELECT * FROM office_section_items WHERE section_name = ? ORDER BY id ASC').all(dept)
-      : db.prepare('SELECT * FROM office_section_items WHERE section_name = ? AND lower(email) = lower(?) ORDER BY id ASC').all(dept, user.email);
+    const userDepot = String(user.depot_code || user.assigned_depot || '').trim();
+    const rawRows = userDepot
+      ? db.prepare('SELECT * FROM office_section_items WHERE section_name = ? AND UPPER(depot_code) = UPPER(?) ORDER BY id ASC').all(dept, userDepot)
+      : db.prepare('SELECT * FROM office_section_items WHERE section_name = ? ORDER BY id ASC').all(dept);
 
     const filtered = rawRows.filter(r => {
       if (!rowInRange(r.submission_date, r.updated_at, range)) return false;
@@ -121,10 +152,6 @@ function buildReportPayload(db, user, query) {
       rows: [
         ['Report Basis', BASIS_LABELS[basis]],
         ['Department', dept],
-        ['Employee Name', user.display_name],
-        ['Employee ID', user.employee_id || '—'],
-        ['Designation', user.designation || '—'],
-        ['Email', user.email],
         ['Period', range.label],
         ['Status Filter', statusFilter],
         ['Priority Filter', priorityFilter],
@@ -141,8 +168,8 @@ function buildReportPayload(db, user, query) {
 
     const singleSheetKey = String(query.get('sheet') || '').trim();
     const finalSheets = singleSheetKey
-      ? [...coreSheets, summarySheet].filter(s => s.key === singleSheetKey)
-      : [...coreSheets, summarySheet];
+      ? coreSheets.filter(s => s.key === singleSheetKey)
+      : coreSheets;
 
     return {
       title: `${dept} User Report (${BASIS_LABELS[basis]}) — ${user.display_name}`,
@@ -452,8 +479,8 @@ function buildReportPayload(db, user, query) {
 
   const singleSheetKey = String(query.get('sheet') || '').trim();
   const finalSheets = singleSheetKey
-    ? [...outputSheets, summarySheet].filter(s => s.key === singleSheetKey)
-    : [...outputSheets, summarySheet];
+    ? outputSheets.filter(s => s.key === singleSheetKey)
+    : outputSheets;
 
   const analysis = buildReportAnalysis({
     isAdminUser: true,

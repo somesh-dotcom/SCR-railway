@@ -52,17 +52,13 @@ function renderStandardTable(table, rows, columns, defaults = {}, titleOverride 
             <tr>
               ${columns.map(c => `<th>${esc(c.label)}</th>`).join('')}
               <th class="actions-col">Actions</th>
-              ${table === 'office_section_items' ? '<th class="fb-review-col">FEEDBACK &amp; REVIEW</th>' : ''}
             </tr>
           </thead>
           <tbody>
             ${filtered.length === 0 ? `
-              <tr><td colspan="${columns.length + (table === 'office_section_items' ? 2 : 1)}" class="empty-state">No records available.</td></tr>
+              <tr><td colspan="${columns.length + 1}" class="empty-state">No records available.</td></tr>
             ` : filtered.map(row => {
               const rowEditable = canEditTableRow(table, row);
-              const existingFb = table === 'office_section_items'
-                ? (state.feedbackList || []).find(f => f.related_table === 'office_section_items' && Number(f.related_record_id) === Number(row.id))
-                : null;
               return `
                 <tr>
                   ${columns.map(c => `<td>${c.render ? c.render(row) : esc(row[c.key] ?? '')}</td>`).join('')}
@@ -73,21 +69,6 @@ function renderStandardTable(table, rows, columns, defaults = {}, titleOverride 
                       ${adminMode ? `<button class="icon-btn icon-btn-del" title="Delete record" aria-label="Delete record" onclick='deleteRow(${JSON.stringify(table)}, ${row.id})'>${ICON_DELETE}</button>` : ''}
                     </div>
                   </td>
-                  ${table === 'office_section_items' ? `
-                    <td class="fb-review-col">
-                      ${adminMode ? `
-                        <button type="button" class="btn-review-outline" onclick="openRowFeedbackModal(${row.id}, ${existingFb ? existingFb.id : 0})">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
-                          <span>${existingFb ? 'Edit Feedback' : 'Review'}</span>
-                        </button>
-                      ` : (existingFb ? `
-                        <button type="button" class="btn-review-outline" onclick="openFeedbackDetailModal(${existingFb.id})">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                          <span>View / Respond</span>
-                        </button>
-                      ` : '<span style="color:#94a3b8;">—</span>')}
-                    </td>
-                  ` : ''}
                 </tr>
               `;
             }).join('')}

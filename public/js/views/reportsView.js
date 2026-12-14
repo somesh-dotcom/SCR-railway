@@ -211,14 +211,11 @@ async function renderReportsView() {
       </div>
     </div>
 
-    <div class="overview-grid" style="margin-bottom:14px;">
+    <div style="display:flex;flex-direction:column;gap:24px;width:100%;min-width:0;margin-bottom:24px;">
       <div class="card">
         <div class="card-header">
           <h3 class="card-title">How Report Is Generated (Filter Breakdown)</h3>
-          <div style="display:flex;align-items:center;gap:8px;">
-            ${isAdmin() ? `<button type="button" class="btn btn-primary btn-sm" onclick="const el=document.getElementById('fbForm')||document.querySelector('[name=subject]'); if(el){el.scrollIntoView({behavior:'smooth'}); if(el.querySelector && el.querySelector('[name=subject]')) el.querySelector('[name=subject]').focus();}">Comment &amp; Notify</button>` : ''}
-            <span class="seg-pill">${(analysis.how_generated || []).length} rules active</span>
-          </div>
+          <span class="seg-pill">${(analysis.how_generated || []).length} rules active</span>
         </div>
         <div class="table-wrap">
           <table>
@@ -227,14 +224,16 @@ async function renderReportsView() {
                 <th>Filter Criterion</th>
                 <th>Selection</th>
                 <th>How Applied to Data</th>
+                ${isAdmin() ? '<th class="sticky-right-col" style="min-width:130px;text-align:center;">COMMENT</th>' : ''}
               </tr>
             </thead>
             <tbody>
-              ${(analysis.how_generated || []).map(item => `
+              ${(analysis.how_generated || []).map((item, idx) => `
                 <tr>
                   <td><strong>${esc(item.filter)}</strong></td>
                   <td><span class="seg-pill">${esc(item.selected)}</span></td>
                   <td>${esc(item.effect)}</td>
+                  ${isAdmin() ? `<td class="sticky-right-col" style="text-align:center;"><button type="button" class="btn btn-outline btn-sm report-comment-btn" data-rpt-source="filter" data-rpt-label="${esc(item.filter)}" data-rpt-selection="${esc(item.selected)}" style="border:1px solid #1d4ed8;color:#1d4ed8;background:#fff;display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Comment</button></td>` : ''}
                 </tr>
               `).join('')}
             </tbody>
@@ -282,85 +281,73 @@ async function renderReportsView() {
             </div>
           `).join('')}
         </div>
+        ${isAdmin() ? `
+          <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;" />
+          <div class="admin-inline-comments">
+            <h4 style="margin:0 0 10px 0;color:#103B73;font-size:14px;font-weight:700;">Admin Comments &amp; Feedback</h4>
+            <form id="inlineReportFeedbackForm" style="display:grid;gap:10px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <label style="display:grid;gap:3px;font-size:12px;">
+                  <span><strong>Status</strong></span>
+                  <select class="input" name="status_filter" id="inlineFbStatus">
+                    <option value="All">All</option>
+                    <option value="Completed">Completed</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Pending">Pending</option>
+                    <option value="On Hold">On Hold</option>
+                    <option value="Not Started">Not Started</option>
+                  </select>
+                </label>
+                <label style="display:grid;gap:3px;font-size:12px;">
+                  <span><strong>Recipient Type</strong></span>
+                  <select class="input" name="send_to" id="inlineFbRecipientType">
+                    <option value="SECTION">Office Section</option>
+                    <option value="DEPOT">Depot</option>
+                    <option value="EMPLOYEE">Individual Employee</option>
+                    <option value="ALL_USERS">All Users</option>
+                  </select>
+                </label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <label style="display:grid;gap:3px;font-size:12px;" id="inlineFbSectionWrap">
+                  <span><strong>Select Section / Depot</strong></span>
+                  <select class="input" name="office_section" id="inlineFbSection">
+                    ${['TECHNICAL','DRAWING','WORKS','TENDERS','BUDGET','CMD POSITION','ESTIMATES','STORES','HT METER','ESTABLISHMENT'].map(s => `<option value="${s}">${s}</option>`).join('')}
+                  </select>
+                </label>
+                <label style="display:grid;gap:3px;font-size:12px;display:none;" id="inlineFbDepotWrap">
+                  <span><strong>Select Depot</strong></span>
+                  <select class="input" name="depot_code" id="inlineFbDepot">
+                    ${((state.data && state.data.depots_master) || []).map(d => `<option value="${esc(d.code)}">${esc(d.code)} - ${esc(d.name)}</option>`).join('')}
+                  </select>
+                </label>
+                <label style="display:grid;gap:3px;font-size:12px;">
+                  <span><strong>Select Sheet / Work Register</strong></span>
+                  <input class="input" name="related_report" id="inlineFbSheet" placeholder="e.g. Works Register / Category Summary" />
+                </label>
+              </div>
+              <label style="display:grid;gap:3px;font-size:12px;display:none;" id="inlineFbEmployeeWrap">
+                <span><strong>Select Responsible Employee</strong></span>
+                <input class="input" name="employee_id" id="inlineFbEmployee" placeholder="Employee ID or Depot Email" />
+              </label>
+              <label style="display:grid;gap:3px;font-size:12px;">
+                <span><strong>Subject</strong></span>
+                <input class="input" name="subject" id="inlineFbSubject" required placeholder="Enter feedback subject..." />
+              </label>
+              <label style="display:grid;gap:3px;font-size:12px;">
+                <span><strong>Comment / Feedback</strong></span>
+                <textarea class="input" name="comment" id="inlineFbComment" rows="2" required placeholder="Enter administrative comment or review feedback..."></textarea>
+              </label>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('inlineReportFeedbackForm').reset();">Clear</button>
+                <button type="submit" class="btn btn-primary btn-sm">Send &amp; Notify</button>
+              </div>
+            </form>
+          </div>
+        ` : ''}
       </div>
     </div>
 
-    ${(analysis.top_tasks?.length || analysis.top_locations_poles?.length) ? `
-      <div class="overview-grid" style="margin-bottom:14px;">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Task / Activity Breakdown (Click to Filter)</h3>
-          </div>
-          <div class="chip-wrap">
-            ${(analysis.top_tasks || []).length === 0 ? '<span class="category-desc">No task records matched.</span>' : (analysis.top_tasks || []).map(t => `
-              <button type="button" class="subcat-btn ${r.task.toLowerCase() === t.name.toLowerCase() ? 'active' : ''}" data-quick-task="${esc(t.name)}">
-                ${esc(t.name)} <span class="badge-count">${t.count}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Pole / KM / Location Breakdown (Click to Filter)</h3>
-          </div>
-          <div class="chip-wrap">
-            ${(analysis.top_locations_poles || []).length === 0 ? '<span class="category-desc">No pole/location records matched.</span>' : (analysis.top_locations_poles || []).map(l => `
-              <button type="button" class="subcat-btn ${r.pole.toLowerCase() === l.name.toLowerCase() ? 'active' : ''}" data-quick-pole="${esc(l.name)}">
-                ${esc(l.name)} <span class="badge-count">${l.count}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-    ` : ''}
-
-    <div class="category-panel">
-      <div class="subcat-row">
-        <span class="subcat-label">Worksheet</span>
-        ${sheets.map(s => `
-          <button class="subcat-btn ${activeSheet && activeSheet.key === s.key ? 'active' : ''}" data-report-sheet="${esc(s.key)}">
-            ${esc(s.name)} <span class="badge-count">${s.rows.length}</span>
-          </button>
-        `).join('')}
-      </div>
-    </div>
-
-    ${activeSheet ? `
-      <div class="card">
-        <div class="view-header">
-          <div>
-            <h3 class="view-title">${esc(activeSheet.title)}</h3>
-            <p class="view-subtitle">${esc(activeSheet.subtitle)}</p>
-          </div>
-          <div class="toolbar-right">
-            <span class="seg-pill">${activeSheet.rows.length} row(s)</span>
-            <a class="btn btn-sm" href="/api/reports/export?${esc(qs)}&sheet=${esc(activeSheet.key)}&format=pdf">Sheet PDF</a>
-            <a class="btn btn-sm" href="/api/reports/export?${esc(qs)}&sheet=${esc(activeSheet.key)}&format=xlsx">Sheet Excel</a>
-
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                ${activeSheet.headers.map(h => `<th>${esc(h)}</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${activeSheet.rows.length === 0 ? `
-                <tr><td colspan="${activeSheet.headers.length}" class="empty-state">No records match the active filters. Try clearing Task/Pole filters or selecting All Time.</td></tr>
-              ` : activeSheet.rows.map(row => `
-                <tr>
-                  ${row.map(cell => `<td>${esc(cell ?? '')}</td>`).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    ` : ''}
-    ${isAdmin() && typeof renderAdminFeedbackSection === 'function' ? renderAdminFeedbackSection() : ''}
   `;
 }
 
@@ -380,3 +367,168 @@ async function applyReportSearch() {
     kpi.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
+
+function openReportCommentModal(meta) {
+  const existing = document.getElementById('reportCommentModalBackdrop');
+  if (existing) existing.remove();
+  const nowStr = new Date().toLocaleString('en-IN');
+  const rptRef = `RPT-${Date.now().toString().slice(-6)}`;
+  const sectionVal = (state.report && state.report.section && state.report.section !== 'ALL') ? state.report.section : 'TECHNICAL';
+  const depotVal = (state.report && state.report.depot && state.report.depot !== 'ALL') ? state.report.depot : '';
+  const subDivVal = (state.report && state.report.sub_division && state.report.sub_division !== 'ALL') ? state.report.sub_division : '';
+  const depots = (state.data && state.data.depots_master) || [];
+  const backdrop = document.createElement('div');
+  backdrop.id = 'reportCommentModalBackdrop';
+  backdrop.className = 'modal-backdrop';
+  backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  backdrop.innerHTML = `
+    <div class="modal-card" style="background:#fff;border-radius:12px;max-width:640px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+      <div class="card-header" style="background:#103B73;color:#fff;padding:14px 18px;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:16px;">Report Comment &amp; Notification</h3>
+        <button type="button" id="closeRptModalBtn" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <form id="rptCommentModalForm" style="padding:18px;display:grid;gap:12px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
+          <div><strong>Report Ref:</strong> ${esc(rptRef)}</div>
+          <div><strong>Date &amp; Time:</strong> ${esc(nowStr)}</div>
+          <div><strong>Category / Criterion:</strong> ${esc(meta.label || '')}</div>
+          <div><strong>Selection:</strong> ${esc(meta.selection || '')}</div>
+          <div><strong>Sub-Division:</strong> ${esc(subDivVal || 'All')}</div>
+          <div><strong>Depot:</strong> ${esc(depotVal || 'All')}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <label style="display:grid;gap:4px;font-size:13px;">
+            <span><strong>Recipient Scope</strong></span>
+            <select class="input" name="send_to" id="rptSendTo">
+              <option value="ALL_USERS">All Users</option>
+              <option value="ALL_SECTIONS">All Office Sections</option>
+              <option value="SECTION" selected>Individual Office Section</option>
+              <option value="DEPOT">Individual Depot</option>
+              <option value="EMPLOYEE">Individual Employee</option>
+            </select>
+          </label>
+          <label style="display:grid;gap:4px;font-size:13px;">
+            <span><strong>Office Section / Depot</strong></span>
+            <select class="input" name="office_section" id="rptSectionSelect">
+              ${['TECHNICAL','DRAWING','WORKS','TENDERS','BUDGET','CMD POSITION','ESTIMATES','STORES','HT METER','ESTABLISHMENT'].map(s => `<option value="${s}" ${s === sectionVal ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div id="rptDepotWrap" style="display:none;">
+          <label style="display:grid;gap:4px;font-size:13px;">
+            <span><strong>Select Depot</strong></span>
+            <select class="input" name="depot_code">
+              ${depots.map(d => `<option value="${esc(d.code)}" ${d.code === depotVal ? 'selected' : ''}>${esc(d.code)} - ${esc(d.name)}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;">
+          <label style="display:grid;gap:4px;font-size:13px;">
+            <span><strong>Subject</strong></span>
+            <input class="input" name="subject" required value="${esc('Report Review: ' + (meta.label || ''))}" />
+          </label>
+          <label style="display:grid;gap:4px;font-size:13px;">
+            <span><strong>Priority</strong></span>
+            <select class="input" name="priority">
+              <option value="Normal">Normal</option>
+              <option value="High">High</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </label>
+        </div>
+        <label style="display:grid;gap:4px;font-size:13px;">
+          <span><strong>Comment / Feedback</strong></span>
+          <textarea class="input" name="comment" rows="3" required placeholder="Enter review comment for responsible employees..."></textarea>
+        </label>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+          <button type="button" class="btn btn-outline" id="cancelRptModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send &amp; Notify</button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+  const close = () => backdrop.remove();
+  backdrop.querySelector('#closeRptModalBtn').onclick = close;
+  backdrop.querySelector('#cancelRptModalBtn').onclick = close;
+  const sendToEl = backdrop.querySelector('#rptSendTo');
+  const depotWrap = backdrop.querySelector('#rptDepotWrap');
+  sendToEl.onchange = () => {
+    depotWrap.style.display = sendToEl.value === 'DEPOT' ? 'block' : 'none';
+  };
+  backdrop.querySelector('#rptCommentModalForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const payload = {
+      send_to: fd.get('send_to'),
+      office_section: fd.get('office_section'),
+      depot_code: fd.get('depot_code') || depotVal,
+      related_report: `${rptRef} | ${meta.label} (${meta.selection})`,
+      subject: fd.get('subject'),
+      comment: fd.get('comment'),
+      priority: fd.get('priority')
+    };
+    const res = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      close();
+      if (typeof renderCurrentView === 'function') await renderCurrentView();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || 'Failed to send feedback');
+    }
+  };
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.report-comment-btn');
+  if (!btn) return;
+  openReportCommentModal({
+    source: btn.dataset.rptSource,
+    label: btn.dataset.rptLabel,
+    selection: btn.dataset.rptSelection
+  });
+});
+
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'inlineFbRecipientType') {
+    const val = e.target.value;
+    const secWrap = document.getElementById('inlineFbSectionWrap');
+    const depWrap = document.getElementById('inlineFbDepotWrap');
+    const empWrap = document.getElementById('inlineFbEmployeeWrap');
+    if (secWrap) secWrap.style.display = val === 'SECTION' ? 'grid' : 'none';
+    if (depWrap) depWrap.style.display = val === 'DEPOT' ? 'grid' : 'none';
+    if (empWrap) empWrap.style.display = val === 'EMPLOYEE' ? 'grid' : 'none';
+  }
+});
+
+document.addEventListener('submit', async (e) => {
+  if (!e.target || e.target.id !== 'inlineReportFeedbackForm') return;
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = {
+    send_to: fd.get('send_to'),
+    office_section: fd.get('office_section'),
+    depot_code: fd.get('depot_code'),
+    employee_id: fd.get('employee_id'),
+    related_report: fd.get('related_report') || `Status: ${fd.get('status_filter')}`,
+    subject: fd.get('subject'),
+    comment: fd.get('comment'),
+    priority: 'Normal'
+  };
+  const res = await fetch('/api/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (res.ok) {
+    e.target.reset();
+    if (typeof renderCurrentView === 'function') await renderCurrentView();
+  } else {
+    const err = await res.json().catch(() => ({}));
+    alert(err.error || 'Failed to send feedback');
+  }
+});

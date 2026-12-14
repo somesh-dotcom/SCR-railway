@@ -614,9 +614,17 @@ async function openQuickFeedbackModal(rowId, section, workTitle) {
 
 async function openRowFeedbackModal(rowId, feedbackId) {
   if (!isAdmin()) return;
-  const rows = state.tableCache['office_section_items'] || [];
-  const row = rows.find(r => Number(r.id) === Number(rowId));
+  let rows = state.tableCache['office_section_items'] || (state.data && state.data.office_section_items) || [];
+  let row = rows.find(r => Number(r.id) === Number(rowId));
   if (!row) {
+    try {
+      const fetched = await api(`/api/tables/office_section_items/${rowId}`);
+      row = fetched.row || fetched.data || fetched;
+    } catch (_) {
+      row = null;
+    }
+  }
+  if (!row || !row.id) {
     showToast('Work register row not found.', true);
     return;
   }
@@ -637,50 +645,67 @@ async function openRowFeedbackModal(rowId, feedbackId) {
   if (!modal || !titleEl || !bodyEl) return;
 
   const empId = row.employee_id || '—';
-  const empName = row.employee_name || '—';
+  const empName = row.employee_name || row.submitted_by || '—';
   const section = row.section_name || 'TECHNICAL';
-  const workTitle = row.work_title || row.task || `Work #${row.id}`;
+  const subCat = row.subsection || row.sub_category || '—';
+  const slNo = row.sl_no || row.id;
+  const recDate = row.submission_date || row.date || '—';
+  const existingRemarks = row.remarks || '—';
+  const workTitle = row.work_title || row.task || row.description || `Work #${row.id}`;
   const nowStr = existing ? existing.created_at : new Date().toLocaleString('en-IN', { hour12: true });
+  const statusOpts = ['Approved', 'Needs Correction', 'Under Review', 'Rejected', 'Pending Review', 'Resolved'];
 
-  titleEl.textContent = existing ? `Edit Feedback — ${workTitle}` : `Feedback & Review — ${workTitle}`;
+  titleEl.textContent = existing ? `Edit Review — ${workTitle}` : `Feedback & Review — ${workTitle}`;
   bodyEl.innerHTML = `
     <form id="rowFeedbackForm" class="fb-form-grid">
       <div class="fb-field">
-        <label>Employee ID</label>
-        <input class="input" type="text" value="${esc(empId)}" readonly />
+        <label>Serial Number</label>
+        <input class="input" type="text" value="${esc(slNo)}" readonly />
       </div>
       <div class="fb-field">
-        <label>Employee Name</label>
-        <input class="input" type="text" value="${esc(empName)}" readonly />
+        <label>Date</label>
+        <input class="input" type="text" value="${esc(recDate)}" readonly />
       </div>
       <div class="fb-field">
         <label>Office Section</label>
         <input class="input" type="text" value="${esc(section)}" readonly />
       </div>
       <div class="fb-field">
-        <label>Date &amp; Time</label>
-        <input class="input" type="text" value="${esc(nowStr)}" readonly />
+        <label>Sub Category</label>
+        <input class="input" type="text" value="${esc(subCat)}" readonly />
+      </div>
+      <div class="fb-field">
+        <label>Submitted By</label>
+        <input class="input" type="text" value="${esc(empName)}" readonly />
+      </div>
+      <div class="fb-field">
+        <label>Employee ID</label>
+        <input class="input" type="text" value="${esc(empId)}" readonly />
       </div>
       <div class="fb-field fb-col-span-2">
-        <label>Work Title / Task</label>
+        <label>Description / Work Title / Drawing Name</label>
         <input class="input" type="text" value="${esc(workTitle)}" readonly />
       </div>
       <div class="fb-field fb-col-span-2">
-        <label>Admin Comment / Feedback *</label>
+        <label>Existing Remarks</label>
+        <input class="input" type="text" value="${esc(existingRemarks)}" readonly />
+      </div>
+      <div class="fb-field fb-col-span-2">
+        <label>Admin Feedback / Comment *</label>
         <textarea class="input" id="rowFbComment" rows="3" required placeholder="Enter comment or instruction...">${esc(existing ? existing.comment_text : '')}</textarea>
       </div>
       <div class="fb-field">
         <label>Review Status</label>
         <select class="select" id="rowFbStatus">
-          ${REVIEW_STATUS_OPTIONS.map(st => `<option value="${esc(st)}" ${(existing ? existing.review_status : 'Pending Review') === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
+          ${statusOpts.map(st => `<option value="${esc(st)}" ${(existing ? existing.review_status : 'Under Review') === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
         </select>
       </div>
       <div class="fb-field">
-        <label>Remarks</label>
-        <input class="input" type="text" id="rowFbRemarks" placeholder="Optional remarks" value="${esc(existing ? existing.remarks : '')}" />
+        <label>Admin Remarks</label>
+        <input class="input" type="text" id="rowFbRemarks" placeholder="Optional admin remarks" value="${esc(existing ? existing.remarks : '')}" />
       </div>
       <div class="fb-actions fb-col-span-2" style="margin-top:8px;">
-        <button type="submit" class="btn btn-primary">${existing ? 'Apply Changes' : 'Apply &amp; Notify'}</button>
+        <button type="submit" class="btn btn-primary">${existing ? 'Apply Changes' : 'Save &amp; Notify'}</button>
         <button type="button" class="btn" onclick="closeModal()">Cancel</button>
       </div>
     </form>
